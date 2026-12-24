@@ -1,10 +1,8 @@
 name: Build Android APK
-
 on:
   workflow_dispatch:
   push:
     branches: [main]
-
 jobs:
   build-apk:
     runs-on: ubuntu-latest
@@ -19,21 +17,21 @@ jobs:
           java-version: '17'
       - uses: android-actions/setup-android@v3
         with:
-          packages: 'platform-tools platforms;android-34 build-tools;34.0.0'
-      - name: Extract www
-        run: |
-          rm -rf www
-          unzip -o bodycheck-pwa.zip -d www
-      - run: npm install --no-audit --no-fund
-      - run: npx cap add android
-      - run: npx cap sync android
-      - name: Build debug APK
-        working-directory: android
+          packages: 'platforms;android-34 build-tools;34.0.0'
+      - run: rm -rf www && unzip -o bodycheck-pwa.zip -d www
+      - run: npm install
+      - run: npx cap add android && npx cap sync android
+      - run: |
+          L=android/app/src/main/res; I=www/icons; S=$I/icon-512.png; M=$I/icon-maskable-512.png
+          for s in mdpi:48 hdpi:72 xhdpi:96 xxhdpi:144 xxxhdpi:192; do n=${s#*:}; f=$((n*9/4)); p=$L/mipmap-${s%%:*}
+          convert $S -resize ${n}x${n} $p/ic_launcher.png
+          convert $M -resize $((f*4/5)) -background none -gravity center -extent ${f}x${f} $p/ic_launcher_foreground.png
+          done
+      - working-directory: android
         run: |
           chmod +x gradlew
-          ./gradlew assembleDebug --no-daemon --stacktrace
-      - name: Prepare APK
-        run: cp android/app/build/outputs/apk/debug/app-debug.apk bodycheck-debug.apk
+          ./gradlew assembleDebug
+      - run: cp android/app/build/outputs/apk/debug/app-debug.apk bodycheck-debug.apk
       - uses: actions/upload-artifact@v4
         with:
           name: bodycheck-debug-apk
