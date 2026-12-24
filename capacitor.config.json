@@ -1,0 +1,8 @@
+{
+  "appId": "com.dekiriyo.bodycheck",
+  "appName": "바디체크",
+  "webDir": "www",
+  "android": {
+    "allowMixedContent": false
+  }
+}
