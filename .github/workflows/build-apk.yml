@@ -9,31 +9,27 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
-        with:
-          node-version: '20'
+        with: {node-version: '20'}
       - uses: actions/setup-java@v4
-        with:
-          distribution: 'temurin'
-          java-version: '17'
+        with: {distribution: 'temurin', java-version: '17'}
       - uses: android-actions/setup-android@v3
-        with:
-          packages: 'platforms;android-34 build-tools;34.0.0'
-      - run: rm -rf www && unzip -o bodycheck-pwa.zip -d www
-      - run: npm install
-      - run: npx cap add android && npx cap sync android
+        with: {packages: 'platforms;android-34 build-tools;34.0.0'}
+      - run: unzip -o bodycheck-pwa.zip -d www
+      - run: npm install && npx cap add android && npx cap sync
       - run: |
-          L=android/app/src/main/res; I=www/icons; S=$I/icon-512.png; M=$I/icon-maskable-512.png
-          for s in mdpi:48 hdpi:72 xhdpi:96 xxhdpi:144 xxxhdpi:192; do n=${s#*:}; f=$((n*9/4)); p=$L/mipmap-${s%%:*}
-          convert $S -resize ${n}x${n} $p/ic_launcher.png
-          convert $M -resize $((f*4/5)) -background none -gravity center -extent ${f}x${f} $p/ic_launcher_foreground.png
-          done
+          pip install --break-system-packages pillow
+          python3 - <<'E'
+          import PIL.Image as I
+          R='android/app/src/main/res';W='www/icons/';A=W+'icon-512.png';B=W+'icon-maskable-512.png'
+          for d,n in[('mdpi',48),('hdpi',72),('xhdpi',96),('xxhdpi',144),('xxxhdpi',192)]:
+           p=f'{R}/mipmap-{d}';f=n*9//4;k=f*65//100
+           I.open(A).resize((n,n)).save(p+'/ic_launcher.png')
+           c=I.new('RGBA',(f,f));c.paste(I.open(B).resize((k,k)),((f-k)//2,)*2);c.save(p+'/ic_launcher_foreground.png')
+          E
       - working-directory: android
         run: |
           chmod +x gradlew
           ./gradlew assembleDebug
-      - run: cp android/app/build/outputs/apk/debug/app-debug.apk bodycheck-debug.apk
+          cp app/build/outputs/apk/debug/*.apk ../bodycheck-debug.apk
       - uses: actions/upload-artifact@v4
-        with:
-          name: bodycheck-debug-apk
-          path: bodycheck-debug.apk
-          if-no-files-found: error
+        with: {name: bodycheck-debug-apk, path: bodycheck-debug.apk, if-no-files-found: error}
