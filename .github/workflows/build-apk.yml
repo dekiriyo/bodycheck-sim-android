@@ -16,6 +16,8 @@ jobs:
         with: {packages: 'platforms;android-34 build-tools;34.0.0'}
       - run: unzip -o bodycheck-pwa.zip -d www
       - run: npm install && npx cap add android && npx cap sync
+      - name: Apply native step counter patch (v3.5)
+        run: python3 native_patch.py
       - run: |
           pip install --break-system-packages pillow
           python3 - <<'E'
